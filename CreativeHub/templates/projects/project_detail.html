@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>{{ project.title }}</h2>
+<p><strong>Автор:</strong> {{ project.created_by.username }}</p>
+<p><strong>Цель:</strong> {{ project.goal }}</p>
+<p><strong>Описание:</strong> {{ project.description }}</p>
+<p><strong>Нужны:</strong> {{ project.needed_competencies }}</p>
+<p><strong>Статус:</strong> {% if project.is_published %}Опубликован{% else %}Черновик{% endif %}</p>
+
+{% if user == project.created_by %}
+    <a href="{% url 'project_update' project.pk %}" class="btn btn-warning">Редактировать</a>
+    <a href="{% url 'project_delete' project.pk %}" class="btn btn-danger">Удалить</a>
+    {% if not project.is_published %}
+        <a href="{% url 'publish_project' project.pk %}" class="btn btn-success">Опубликовать</a>
+    {% endif %}
+{% endif %}
+
+<hr>
+<h4>Участники</h4>
+<ul>
+    {% for member in project.memberships.all %}
+        <li>{{ member.user.username }} - {{ member.role_in_project }}</li>
+    {% endfor %}
+</ul>
+
+{% if user == project.created_by %}
+    <h5>Пригласить участника</h5>
+    <form method="post" action="{% url 'add_member' project.pk %}">
+        {% csrf_token %}
+        <div class="mb-3">
+            <input type="text" name="username" class="form-control" placeholder="Имя пользователя" required>
+        </div>
+        <div class="mb-3">
+            <input type="text" name="role" class="form-control" placeholder="Роль в проекте" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Добавить</button>
+    </form>
+{% endif %}
+
+{% if user in project.memberships.all or user == project.created_by %}
+    <h4 class="mt-4">Загрузить файл</h4>
+    <a href="{% url 'upload_file' project.pk %}" class="btn btn-primary">Загрузить</a>
+{% endif %}
+
+<h4 class="mt-4">Файлы проекта</h4>
+<div class="row">
+    {% for file in media_files %}
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6>{{ file.description }}</h6>
+                    <p><small>Загрузил: {{ file.uploaded_by.username }}</small></p>
+                    <a href="{{ file.file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">Открыть</a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <p>Пока нет файлов.</p>
+    {% endfor %}
+</div>
+
+<h4>Комментарии</h4>
+{% for comment in comments %}
+    <div class="border p-2 mb-2">
+        <strong>{{ comment.author.username }}</strong> <small>{{ comment.created_at }}</small>
+        <p>{{ comment.text }}</p>
+    </div>
+{% empty %}
+    <p>Нет комментариев.</p>
+{% endfor %}
+
+{% if user.is_authenticated %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" name="comment" class="btn btn-primary">Добавить комментарий</button>
+    </form>
+{% endif %}
+
+{% if project.is_published %}
+    <hr>
+    <h4>Заинтересованы в проекте?</h4>
+    <form method="post">
+        {% csrf_token %}
+        {{ inv_form.as_p }}
+        <button type="submit" name="invest" class="btn btn-success">Отправить заявку инвестора</button>
+    </form>
+{% endif %}
+{% endblock %}
